@@ -1216,14 +1216,15 @@ class Portal(DBPortal, BasePortal):
         if not target:
             self.log.debug(f"Dropping deletion of unknown message {evt.message_id}")
             return
-        for msg in target:
-            await msg.delete()
-            try:
-                await self.main_intent.redact(
-                    msg.mx_room, msg.mxid, timestamp=evt.timestamp // 1000
-                )
-            except Exception as e:
-                self.log.warning(f"Failed to redact {msg.mxid}: {e}")
+        # Don't mirror Google Chat message deletions to Matrix; leave the Matrix message in place.
+        # for msg in target:
+        #     await msg.delete()
+        #     try:
+        #         await self.main_intent.redact(
+        #             msg.mx_room, msg.mxid, timestamp=evt.timestamp // 1000
+        #         )
+        #     except Exception as e:
+        #         self.log.warning(f"Failed to redact {msg.mxid}: {e}")
 
     async def handle_googlechat_edit(self, source: u.User, evt: googlechat.Message) -> None:
         if not self.mxid:
@@ -1252,7 +1253,7 @@ class Portal(DBPortal, BasePortal):
 
         self._preprocess_annotations(evt)
         content = await fmt.googlechat_to_matrix(source, evt, self)
-        content.set_edit(target.mxid)
+        #content.set_edit(target.mxid) //keep edited messages
         event_id = await self._send_message(
             sender.intent_for(self), content, timestamp=edit_ts // 1000
         )
